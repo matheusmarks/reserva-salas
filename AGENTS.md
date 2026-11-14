@@ -33,3 +33,6 @@ Especificações em `docs/specs/`. **Nenhum código sem SPEC; nenhum critério s
 - Gravar segredo, senha ou chave em arquivo. Use variável de ambiente.
 - Mexer em `.github/` ou `.claude/settings.json` sem pedir.
 - Implementar o que está em "Fora de escopo" na SPEC.
+- O commit nunca deve ser feito com o usuário do agente (ex: Claude, Cursor etc), mas sempre com o usuário do git logado.
+- O diário e as lições são preenchidos maiormente pelo grupo com base nos feedbacks do agente, mas eventualmente precisaremos que o próprio agente nos auxilie com evidências e provas para documentar nesses arquivos.
+
