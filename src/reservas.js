@@ -7,7 +7,7 @@ const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 
 // Horário encostado não conta: 16h–18h depois de 14h–16h não é conflito (CA-2).
 function sobrepoe(inicio, fim, outra) {
-  return inicio < new Date(outra.fim) && fim > new Date(outra.inicio);
+  return inicio <= new Date(outra.fim) && fim > new Date(outra.inicio);
 }
 
 // A SPEC usa ISO 8601 com fuso -03:00. A reserva guarda o instante em UTC.
