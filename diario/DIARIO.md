@@ -3,27 +3,62 @@
 Uma entrada por aula. Vale 20% da nota e é avaliado pela **honestidade**, não pela ausência de erro.
 Quem não registra o erro, repete o erro.
 
-- **Grupo:** <nomes>
-- **Tema do projeto:** <reserva-salas ou o tema do grupo>
-- **Ferramenta(s):** <Claude Code, Copilot, Gemini CLI…>
+- **Grupo:** Matheus Marques (completar os demais nomes)
+- **Tema do projeto:** reserva-salas
+- **Ferramenta(s):** Cursor no modo agente, com os papéis de `.claude/agents/`
 
 ---
 
-## Entrada N · Aula N · <data>
+## Entrada 1 · Aula 1 · 13/11/2026
 
 **O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
-1. …
+1. `Leia o agents.md e a SPEC-001. O que falta? Por favor, não altere NADA!`
+2. `Quero o CA-03 reserva no passado é recusada. Proponha o plano e o teste` e, depois da aprovação, `Escreva o teste primeiro e me mostre falhando. Ainda não implemente`
+3. `Agora implemente o mínimo para passar. Rode npm test` · `Chame o revisor para revisar a mudança contra a SPEC-001` · `Mostre o diff e faça o commit`
 
 **3 acertos do agente:**
-- …
+- Leu a SPEC e apontou CA-3 e CA-2 pendentes, sem alterar arquivo. O CA-1 já tinha teste (`CA-1: sala livre é reservada`).
+- O teste do passado falhou antes do código. Saída registrada: `✖ CA-3: reserva que começa no passado devolve 400` / `201 !== 400`. A borda "começa exatamente agora" já nasceu verde.
+- A implementação foi uma linha, `if (inicio < agora)`, e a suíte ficou 12/12. O revisor foi chamado em contexto separado e a entrega ficou só no CA-3; o TODO do CA-2 permaneceu.
 
 **Erros do agente (pelo menos 1, com evidência):**
-- … → virou a lição `docs/licoes/L-NN-….md`
+- O commit `94e2e5f` saiu com o rodapé `Co-authored-by: Cursor <cursoragent@cursor.com>`, contra a regra que o grupo depois escreveu no `AGENTS.md` (o autor do commit é o usuário do git). Evidência: `git log` daquele hash, antes da reescrita local. O commit ainda não tinha sido enviado; a mensagem foi reescrita em `a181c91` e o rodapé saiu. → vira a lição `docs/licoes/L-03-co-authored-by.md` no Lab 4.
+- O hook `.githooks/pre-commit` não rodou nesse commit: o arquivo não está marcado como executável (`-rw-r--r--`). O Git avisou e seguiu. Os testes tinham passado antes (12/12), mas o portão em si não segurou nada.
 
 **O que nós decidimos (e o agente não podia decidir):**
-- …
+- Reserva que começa exatamente agora é aceita: só é passado se `inicio < agora` (já estava na SPEC-001).
+- O texto do 400, que a SPEC não define, ficou `A reserva não pode começar no passado`. O teste prova o status.
 
-**Custo e tempo:** <custo da sessão (/cost no Claude Code, ou o painel da ferramenta)> · <minutos>
+**Custo e tempo:** custo de token não medido nesta ferramenta · cerca de 20 minutos (21:36–21:56)
 
 **O que faríamos diferente:**
-- …
+- Conferir `git log -1` antes de dar o commit por encerrado, procurando rodapé de agente.
+- Marcar `.githooks/pre-commit` como executável no clone, senão o portão é teatro.
+
+---
+
+## Entrada 2 · Aula 2 · 14/11/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. `Utilize o command @.claude/commands/revisar-spec.md para resivar a @docs/specs/SPEC-002-cancelar-reserva.md` e, depois de cada ajuste do grupo, `Faça a revisão novamente`
+2. `Leia o AGENTS.md. O que você precisaria saber para trabalhar do jeito do nosso grupo? Não altere nada` e só então `Pode fazer essas alterações de tudo isso que você me sugeriu lá no arquivo AGENTS.md`
+3. `Crie a skill na pasta .claude/skills/mensagens-de-erro/SKILL.md ... Toda vez que houver uma mensagem de erro, imprima a mensagem de erro e chame o revisor` · `Use o subagent planejador na SPEC-002. Não escreva código.`
+
+**3 acertos do agente:**
+- A primeira crítica pegou o que a SPEC não dizia: CA-1 ("o sistema deve cancelar com sucesso") não virava teste, e não existe login no projeto para saber "quem reservou".
+- Na segunda passada, apontou a contradição: um critério apagava a reserva e outro oferecia `404 ou 200 idempotente` dentro do próprio critério.
+- Quando pedimos o que faltava no `AGENTS.md`, listou as decisões e não editou até o grupo autorizar. O planejador rodou sem escrever código. Commit `b8d709e`.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- A SPEC foi para o commit ainda com a linha `Situação: rascunho | em revisão | aprovada` (as três opções), `Dono: <quem decide>` e a conferência final desmarcada. O agente tinha dito, na última revisão, que o CA-4 ainda não está em Dado/Quando/Então e que o header do responsável não tem nome. Mesmo assim o arquivo foi tratado como pronto para registrar. Evidência: `docs/specs/SPEC-002-cancelar-reserva.md` no commit `b8d709e`. → vira a lição `docs/licoes/L-01-spec-rascunho-foi-em-frente.md` no Lab 4.
+- O mesmo commit também nasceu com `Co-authored-by: Cursor` (hash antigo `1ee46fc`), o mesmo erro da entrada 1.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Cancelar apaga a reserva: uma segunda tentativa recebe 404, não 200 idempotente.
+- Quem cancela se identifica pelo header da requisição, não por query string (o agente tinha sugerido `?responsavel=`).
+- No `AGENTS.md`: commit sempre com o usuário do git, e diário/lições preenchidos na maior parte pelo grupo, com o agente entregando evidência.
+
+**Custo e tempo:** custo de token não medido nesta ferramenta · cerca de 70 minutos (10:17–11:23)
+
+**O que faríamos diferente:**
+- Fechar a situação da SPEC (`aprovada` ou `em revisão`) e o nome do header antes de qualquer plano de código. O plano do Lab 4 começa com esse portão humano.
