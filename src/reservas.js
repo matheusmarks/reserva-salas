@@ -24,8 +24,9 @@ function isoMenos3(data) {
  * @param {Array} reservas  reservas que já existem
  * @param {object} pedido   { sala, inicio, fim, responsavel } com datas em ISO 8601
  * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
+ * @param {number} [id]    próximo id, quando a lista pode ter buraco depois de um cancelamento
  */
-export function criarReserva(reservas, pedido, agora = new Date()) {
+export function criarReserva(reservas, pedido, agora = new Date(), id) {
   const faltando = CAMPOS_OBRIGATORIOS.filter((campo) => !pedido?.[campo]);
   if (faltando.length) return { status: 400, erro: `Campos obrigatórios: ${faltando.join(', ')}` };
 
@@ -49,11 +50,26 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   }
 
   const reserva = {
-    id: reservas.length + 1,
+    id: id ?? reservas.reduce((maior, r) => Math.max(maior, r.id), 0) + 1,
     sala: pedido.sala,
     inicio: inicio.toISOString(),
     fim: fim.toISOString(),
     responsavel: pedido.responsavel,
   };
   return { status: 201, reserva };
+}
+
+/**
+ * Decide se uma reserva pode ser cancelada. Não altera a lista e não usa o relógio.
+ * @param {Array} reservas
+ * @param {number} id
+ * @param {string} responsavel  valor do header x-responsavel
+ */
+export function cancelarReserva(reservas, id, responsavel) {
+  if (!responsavel) return { status: 400, erro: 'Informe o header x-responsavel' };
+
+  const reserva = reservas.find((r) => r.id === id);
+  if (!reserva) return { status: 404, erro: 'Reserva não foi encontrada' };
+  if (reserva.responsavel !== responsavel) return { status: 403, erro: 'Só quem reservou pode cancelar' };
+  return { status: 200, reserva };
 }
