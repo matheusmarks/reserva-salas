@@ -1,10 +1,11 @@
 // Camada HTTP: só traduz requisição em chamada de função e resultado em resposta.
 // A regra de negócio mora em reservas.js.
 import { SALAS } from './salas.js';
-import { criarReserva } from './reservas.js';
+import { cancelarReserva, criarReserva } from './reservas.js';
 
 export function criarApp({ agora = () => new Date() } = {}) {
   const reservas = [];
+  let proximoId = 1;
 
   return async function tratar(req, res) {
     const url = new URL(req.url, 'http://localhost');
@@ -13,8 +14,20 @@ export function criarApp({ agora = () => new Date() } = {}) {
       if (req.method === 'GET' && url.pathname === '/reservas') return responder(res, 200, reservas);
       if (req.method === 'POST' && url.pathname === '/reservas') {
         const pedido = await lerJson(req);
-        const resultado = criarReserva(reservas, pedido, agora());
-        if (resultado.reserva) reservas.push(resultado.reserva);
+        const resultado = criarReserva(reservas, pedido, agora(), proximoId);
+        if (resultado.reserva) {
+          proximoId = resultado.reserva.id + 1;
+          reservas.push(resultado.reserva);
+        }
+        return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
+      }
+      const cancelamento = req.method === 'DELETE' ? url.pathname.match(/^\/reservas\/(\d+)$/) : null;
+      if (cancelamento) {
+        const resultado = cancelarReserva(reservas, Number(cancelamento[1]), req.headers['x-responsavel']);
+        if (resultado.status === 200) {
+          const indice = reservas.findIndex((r) => r.id === resultado.reserva.id);
+          reservas.splice(indice, 1);
+        }
         return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
       }
       return responder(res, 404, { erro: 'Rota não encontrada' });
