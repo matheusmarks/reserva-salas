@@ -100,3 +100,36 @@ Use variável de ambiente ou cofre; segredo nunca vai para o repositório.
 **O que faríamos diferente:**
 - Escrever a mensagem do revert em português, sem `--no-edit`.
 - Não pular o pre-commit fora de uma demonstração combinada: o portão local já teria segurado o `<=`.
+
+---
+
+## Entrada 4 · Aula 4 · 17/12/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. `Use o subagente planejador na SPEC-002. Não escreva código.`
+2. `Use o subagente construtor com o plano aprovado acima.`
+3. `Use o subagente revisor nesta branch.` · `Leia docs/licoes/L-01-*.md e proponha a mudança no fluxo.yaml ou num subagente que evita isso. Não altere nada.`
+
+**3 acertos do agente:**
+- O planejador parou nas perguntas bloqueantes e não entregou plano por critério enquanto a SPEC estava em rascunho, sem o nome do header e com o CA-4 fora do formato Dado/Quando/Então.
+- O construtor fez critério por critério. Evidência que ele registrou: CA-1 falhou com `404 !== 200` antes da rota; CA-3 já passou com o 404 do id ausente e o código não mudou.
+- O revisor, em contexto separado, marcou **BLOQUEADO**: com a reserva 1 cancelada e a 2 ainda na lista, a reserva nova repetia o id 2. O teste escrito em seguida falhou com `Expected "actual" to be strictly unequal to: 2` em `test/app.test.js:187`. Depois do `proximoId`, o segundo revisor marcou **APROVADO** e `npm test` fechou 22/22. O CI do PR https://github.com/matheusmarks/reserva-salas/pull/2 ficou verde no run [50126927051](https://github.com/matheusmarks/reserva-salas/actions/runs/50126927051).
+
+**Erros do agente (pelo menos 1, com evidência):**
+- O construtor entregou 21 testes verdes sem perceber o id repetido. Os critérios usavam uma reserva só, e `id: reservas.length + 1` junto com o `splice` do cancelamento colide quando sobra alguém na lista. → `docs/licoes/L-02-id-repetido-depois-do-cancelamento.md`, que virou item do `.claude/agents/revisor.md`.
+- No meio da construção, antes da rota existir, o construtor viu `500 !== 404` no CA-2 e `500 !== 403` no CA-4. A suíte só ficou verde depois do tratamento desses status.
+- A SPEC-002 do Lab 2 seguiu em rascunho até este lab. → `docs/licoes/L-01-spec-rascunho-foi-em-frente.md`, regra no revisor e no portão do contrato em `docs/fluxo.yaml`.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Situação da SPEC-002: aprovada. Dono: o grupo.
+- O header se chama `x-responsavel`. O grupo já tinha escolhido header em vez de query string; o nome foi fechado neste portão.
+- Sem header, a resposta é 400, mesmo que o id não exista. A busca vem depois.
+- Cancelar de novo, com o header de quem reservou, é 404 com a mesma frase do id inexistente (`Reserva não foi encontrada`).
+- O DELETE não lê corpo. Reserva em andamento e reserva encerrada continuam sem regra especial.
+- A faixa livre não é critério novo: a reserva sai da lista e o CA-2 da SPEC-001 passa a aceitar o mesmo horário.
+
+**Custo e tempo:** custo de token não medido nesta ferramenta · Lab 4 na sessão de 17/12/2026
+
+**O que faríamos diferente:**
+- Incluir no plano, antes do construtor, o caso de duas reservas vivas. O revisor não deveria ser o primeiro a ver um id repetido.
+- Fechar o nome do header no Lab 2, quando a crítica da SPEC já tinha pedido isso.
