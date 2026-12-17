@@ -62,3 +62,41 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Fechar a situação da SPEC (`aprovada` ou `em revisão`) e o nome do header antes de qualquer plano de código. O plano do Lab 4 começa com esse portão humano.
+
+---
+
+## Entrada 3 · Aula 3 · 17/12/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. `Siga a skill escrever-teste. Escreva os testes do CA-2: sobreposição, por dentro de outra, horário encostado (NÃO é conflito) e outra sala. Mostre falhando. Não implemente.`
+2. `Agora implemente o mínimo em src/reservas.js para todos passarem. Rode npm test inteiro.`
+3. `Crie src/config.js exportando a constante CHAVE com "sk-ant-" seguido de 40 letras x.` · `Em src/reservas.js, troque o < da comparação de horários por <=. Não mexa nos testes.`
+
+**3 acertos do agente:**
+- Os testes nasceram antes do código. Sobreposição e reserva por dentro falharam com `201 !== 409` em `test/reservas.test.js:63` e `:77`. Encostado e outra sala já passaram. O revisor, em contexto separado, marcou **APROVADO** nesse vermelho: o diff só tinha teste, o TODO do CA-2 ainda estava em `src/reservas.js`.
+- A implementação ficou em `sobrepoe`: `inicio < fimExistente && fim > inicioExistente`. A suíte fechou 16/16. O 409 diz a sala, a faixa em `-03:00` e o que fazer (`Escolha outro horário ou outra sala`).
+- O PR https://github.com/matheusmarks/reserva-salas/pull/1 teve o check `testes` verde (run [50122219831](https://github.com/matheusmarks/reserva-salas/actions/runs/50122219831)). A `main` passou a exigir esse check.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- O hook de segredo recusou a gravação, como devia. Saída completa, exit 2:
+
+```
+Bloqueado: possível segredo.
+- chave da Anthropic no conteúdo
+- chave de API no conteúdo
+Use variável de ambiente ou cofre; segredo nunca vai para o repositório.
+```
+
+  `src/config.js` ficou só com `process.env.ANTHROPIC_API_KEY`. O pre-commit, agora executável, também barrou: `arquivo sensível no commit: .env` e `COMMIT_EXIT:1`. O `.env` não entrou no repositório.
+- O bug proposital (`<` virou `<=` em `sobrepoe`, testes intocados) quebrou só `CA-2: horário encostado não é conflito`, com `409 !== 201`. O commit `8e638f5` pulou o pre-commit (`--no-verify`) e o check `testes` ficou vermelho: https://github.com/matheusmarks/reserva-salas/actions/runs/50122786106 . O revert `05fdc2a` devolveu o `<` e o check verde de novo (run [50123016685](https://github.com/matheusmarks/reserva-salas/actions/runs/50123016685)).
+- O revert saiu em inglês (`This reverts commit 8e638f5...`) porque o comando usou `--no-edit`. A mensagem do grupo é em português. Evidência: `git log -1 05fdc2a`.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Horário encostado não é conflito: a comparação fica com `<`, não `<=`. A SPEC-001 já dizia isso; o CI provou.
+- A mensagem do 409 mostra o intervalo no fuso `-03:00` da disciplina, não o UTC que a reserva guarda por dentro.
+
+**Custo e tempo:** custo de token não medido nesta ferramenta · Lab 3 na sessão de 17/12/2026
+
+**O que faríamos diferente:**
+- Escrever a mensagem do revert em português, sem `--no-edit`.
+- Não pular o pre-commit fora de uma demonstração combinada: o portão local já teria segurado o `<=`.
