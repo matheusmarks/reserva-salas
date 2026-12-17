@@ -53,4 +53,47 @@ test('CA-3: reserva que começa exatamente agora é aceita', () => {
   assert.equal(r.status, 201);
 });
 
-// Lab 3: escreva aqui os testes do CA-2 ANTES de mexer em src/reservas.js.
+test('CA-2: horário sobreposto na mesma sala devolve 409', () => {
+  const existente = criarReserva([], pedido(), AGORA).reserva;
+  const r = criarReserva(
+    [existente],
+    pedido({ inicio: '2026-12-01T15:00:00-03:00', fim: '2026-12-01T17:00:00-03:00', responsavel: 'prof.bruno' }),
+    AGORA,
+  );
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /lab-1/);
+  assert.match(r.erro, /2026-12-01T14:00:00-03:00/);
+  assert.match(r.erro, /2026-12-01T16:00:00-03:00/);
+  assert.match(r.erro, /Escolha outro horário ou outra sala/);
+});
+
+test('CA-2: reserva por dentro de outra devolve 409', () => {
+  const existente = criarReserva([], pedido(), AGORA).reserva;
+  const r = criarReserva(
+    [existente],
+    pedido({ inicio: '2026-12-01T14:30:00-03:00', fim: '2026-12-01T15:30:00-03:00', responsavel: 'prof.bruno' }),
+    AGORA,
+  );
+  assert.equal(r.status, 409);
+});
+
+test('CA-2: horário encostado não é conflito', () => {
+  const existente = criarReserva([], pedido(), AGORA).reserva;
+  const r = criarReserva(
+    [existente],
+    pedido({ inicio: '2026-12-01T16:00:00-03:00', fim: '2026-12-01T18:00:00-03:00', responsavel: 'prof.bruno' }),
+    AGORA,
+  );
+  assert.equal(r.status, 201);
+});
+
+test('CA-2: outra sala no mesmo horário não é conflito', () => {
+  const existente = criarReserva([], pedido(), AGORA).reserva;
+  const r = criarReserva(
+    [existente],
+    pedido({ sala: 'auditorio', responsavel: 'prof.bruno' }),
+    AGORA,
+  );
+  assert.equal(r.status, 201);
+  assert.equal(r.reserva.sala, 'auditorio');
+});

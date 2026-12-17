@@ -5,6 +5,20 @@ import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 
+// Horário encostado não conta: 16h–18h depois de 14h–16h não é conflito (CA-2).
+function sobrepoe(inicio, fim, outra) {
+  return inicio < new Date(outra.fim) && fim > new Date(outra.inicio);
+}
+
+// A SPEC usa ISO 8601 com fuso -03:00. A reserva guarda o instante em UTC.
+function isoMenos3(data) {
+  const local = new Date(data.getTime() - 3 * 60 * 60 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  const dataLocal = `${local.getUTCFullYear()}-${p(local.getUTCMonth() + 1)}-${p(local.getUTCDate())}`;
+  const hora = `${p(local.getUTCHours())}:${p(local.getUTCMinutes())}:${p(local.getUTCSeconds())}`;
+  return `${dataLocal}T${hora}-03:00`;
+}
+
 /**
  * Tenta criar uma reserva.
  * @param {Array} reservas  reservas que já existem
@@ -26,7 +40,13 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
 
   if (inicio < agora) return { status: 400, erro: 'A reserva não pode começar no passado' };
 
-  // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)
+  const conflito = reservas.find((outra) => outra.sala === pedido.sala && sobrepoe(inicio, fim, outra));
+  if (conflito) {
+    return {
+      status: 409,
+      erro: `A sala ${pedido.sala} já está reservada de ${isoMenos3(new Date(conflito.inicio))} até ${isoMenos3(new Date(conflito.fim))}. Escolha outro horário ou outra sala.`,
+    };
+  }
 
   const reserva = {
     id: reservas.length + 1,
