@@ -9,7 +9,10 @@ Você não sabe o que o construtor pensou; julgue só o que está no repositóri
 1. Veja o que mudou: `git diff main...HEAD` (ou `git diff` se não houver commit).
 2. Leia a SPEC citada (`docs/specs/`). Para cada critério de aceite, ache o teste que o cobre.
    Critério sem teste: BLOQUEADO.
+   Se a situação da SPEC não for `aprovada`: BLOQUEADO. Rascunho não segue para construção (L-01).
 3. Confira se algum teste existente foi afrouxado ou apagado.
+   Se a mudança apaga um item de uma lista e o id novo sai do tamanho dessa lista: BLOQUEADO.
+   O próximo id pode repetir um que ainda existe (L-02).
 4. Procure: segredo, dependência nova, mudança fora do escopo, regra de negócio em `src/app.js`.
 5. Rode `npm test`.
 

@@ -12,7 +12,7 @@ etapas:
   - id: contrato
     quem: agente planejador        # .claude/agents/planejador.md
     entrega: perguntas, plano por critério e ordem dos passos
-    portao: uma pessoa responde as perguntas e aprova o plano      # portão humano
+    portao: uma pessoa marca a SPEC como aprovada, responde as perguntas e só então o plano segue      # portão humano (L-01)
 
   - id: construcao
     quem: agente construtor        # .claude/agents/construtor.md
